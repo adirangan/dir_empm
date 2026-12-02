@@ -27,7 +27,7 @@ def tfpmh_SM_uniform_2(
     f_rand = parameter['f_rand'];
     if isempty(I_value_wSM___): I_value_wSM___ = 1+0*X_wSM___; #end;
     #%%%%%%%%;
-    if (flag_verbose>0): disp(sprintf(' %% [entering %s],str_thisfunction')); #end;
+    if (flag_verbose>0): disp(sprintf(' %% [entering %s]',str_thisfunction)); #end;
 
     euler_polar_a_M_ = torch.zeros(n_M).to(dtype=torch.float32);
     euler_azimu_b_M_ = torch.zeros(n_M).to(dtype=torch.float32);

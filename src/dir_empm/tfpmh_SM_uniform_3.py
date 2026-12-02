@@ -31,7 +31,7 @@ def tfpmh_SM_uniform_3(
     if isempty(gamma_z_SM__): gamma_z_SM__ = torch.zeros_like(X_SM__);
     if isempty(I_value_SM__): I_value_SM__ = 1+0*X_SM__; #end;
     #%%%%%%%%;
-    if (flag_verbose>0): disp(sprintf(' %% [entering %s],str_thisfunction')); #end;
+    if (flag_verbose>0): disp(sprintf(' %% [entering %s]',str_thisfunction)); #end;
     #%%%%%%%%;
     euler_polar_a_M_ = torch.zeros(n_M).to(dtype=torch.float32);
     euler_azimu_b_M_ = torch.zeros(n_M).to(dtype=torch.float32);
