@@ -24,6 +24,11 @@ def tfpmh_SM_uniform_3(
     flag_deterministic = parameter['flag_deterministic'];
     if 'f_rand' not in parameter: parameter['f_rand'] = 0.05; #end;
     f_rand = parameter['f_rand'];
+    if isempty(viewing_azimu_b_S_): viewing_azimu_b_S_ = torch.zeros(n_S).to(dtype=torch.float32);
+    if isempty(viewing_polar_a_S_): viewing_polar_a_S_ = torch.zeros(n_S).to(dtype=torch.float32);
+    if isempty(delta_x_SM__): delta_x_SM__ = torch.zeros_like(X_SM__);
+    if isempty(delta_y_SM__): delta_y_SM__ = torch.zeros_like(X_SM__);
+    if isempty(gamma_z_SM__): gamma_z_SM__ = torch.zeros_like(X_SM__);
     if isempty(I_value_SM__): I_value_SM__ = 1+0*X_SM__; #end;
     #%%%%%%%%;
     if (flag_verbose>0): disp(sprintf(' %% [entering %s],str_thisfunction')); #end;
