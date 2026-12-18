@@ -51,7 +51,9 @@ def interp_q_to_p(
     #%%%%%%%%%%%%%%%%;
     if numel_unique(n_w_)==1:
         n_w = int(n_w_[0].item());
-        S_p_ = torch.fft.ifft(torch.reshape(S_q_,mtr((n_w,n_r,n_S))),axis=2-0).to(dtype=torch.complex64).ravel() * np.maximum(0,np.sqrt(n_w));
+        #S_p_ = torch.fft.ifft(torch.reshape(S_q_,mtr((n_w,n_r,n_S))),axis=2-0).to(dtype=torch.complex64).ravel() * np.maximum(0,np.sqrt(n_w));
+        if n_S==0: S_p_ = torch.zeros(0,dtype=torch.complex64,device=S_q_.device); #<-- do not call torch.fft.ifft on an empty array. ;
+        if n_S> 0: S_p_ = torch.fft.ifft(torch.reshape(S_q_,mtr((n_w,n_r,n_S))),axis=2-0).to(dtype=torch.complex64).ravel() * np.maximum(0,np.sqrt(n_w));
         assert(numel(S_p_)==numel(S_q_));
     #end;%if (numel(unique(n_w_))==1);
     #%%%%%%%%%%%%%%%%;
