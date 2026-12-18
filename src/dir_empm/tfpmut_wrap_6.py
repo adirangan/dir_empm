@@ -36,10 +36,15 @@ def tfpmut_wrap_6(
 
     if isempty(parameter): parameter = {'type':'parameter'}; #end;%if isempty(parameter);
     #%%%%%%%%;
-    if 'fname_pre' not in parameter: disp(sprintf(' %% Warning, fname_pre not set in %s',str_thisfunction)); #end; %<-- parameter
+    #if 'fname_pre' not in parameter: disp(sprintf(' %% Warning, fname_pre not set in %s',str_thisfunction)); #end; %<-- parameter
     #%%%%%%%%;
     if 'flag_verbose' not in parameter: parameter['flag_verbose'] = 0; #end; %<-- parameter_bookmark. ;
     flag_verbose = parameter['flag_verbose'];
+    if 'fname_pre' not in parameter:
+        if (flag_verbose>0): disp(sprintf(' %% Warning, fname_pre not set in %s',str_thisfunction)); #end;
+        parameter['fname_pre'] = '';
+    #end; %<-- parameter_bookmark. ;
+    fname_pre = parameter['fname_pre'];
     if 'tolerance_master' not in parameter: parameter['tolerance_master'] = 1e-2; #end; %<-- parameter_bookmark. ;
     tolerance_master = parameter['tolerance_master'];
     if 'flag_gpu' not in parameter: parameter['flag_gpu'] = 0; #end; %<-- parameter_bookmark. ;
@@ -50,6 +55,8 @@ def tfpmut_wrap_6(
     parameter['flag_clump_vs_cluster'] = parameter['flag_rank_vs_tolerance']; flag_clump_vs_cluster = parameter['flag_clump_vs_cluster']; #%<-- force;
     if 'tolerance_cluster' not in parameter: parameter['tolerance_cluster'] = parameter['tolerance_master']; #end; %<-- parameter_bookmark. ;
     tolerance_cluster = parameter['tolerance_cluster'];
+    if 'flag_Memp_vs_xavg' not in parameter: parameter['flag_Memp_vs_xavg'] = 0; #end; %<-- parameter_bookmark. ;
+    flag_Memp_vs_xavg = parameter['flag_Memp_vs_xavg'];
     if 'tolerance_pm' not in parameter: parameter['tolerance_pm'] = parameter['tolerance_master']; #end; %<-- parameter_bookmark. ;
     tolerance_pm = parameter['tolerance_pm'];
     if 'rank_pm' not in parameter: parameter['rank_pm'] = 10; #end; %<-- parameter_bookmark. ;
@@ -91,7 +98,7 @@ def tfpmut_wrap_6(
     n_y_csum_ = cumsum_0(n_y_);
 
     #%%%%%%%%;
-    if (flag_save_stage>1) and ('fname_pre' in parameter):
+    if (flag_save_stage>1) and ('fname_pre' in parameter) and (not isempty(parameter['fname_pre'])):
         fname_mat = sprintf('%s_stage_0.mat',parameter['fname_pre']);
         disp(sprintf(' %% writing %s',fname_mat));
         matlab_save(
@@ -121,7 +128,7 @@ def tfpmut_wrap_6(
                 "n_y_csum_":n_y_csum_,
             },
         );
-    #end;%if ( isfield(parameter,'fname_pre'));
+    #end;%if ( isfield(parameter,'fname_pre') & ~isempty(parameter.fname_pre));
     #%%%%%%%%;
 
     #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%;
@@ -152,13 +159,16 @@ def tfpmut_wrap_6(
         for ncluster in range(n_cluster):
             index_nM_from_ncluster__[ncluster] = efind(index_ncluster_from_nM_==ncluster);
             n_index_nM_from_ncluster_[ncluster] = numel(index_nM_from_ncluster__[ncluster]);
+            if (flag_verbose>0):
+                disp(sprintf(' %% ncluster %d/%d: %d',ncluster,n_cluster,n_index_nM_from_ncluster_[ncluster].item()));
+            #end;%if (flag_verbose>0);
         #end;%for ncluster=0:n_cluster-1;
         tmp_t = toc(tmp_t);
         if (flag_verbose>1): disp(sprintf(' %% knn_cluster_CTF_k_p_r_kC__1: time %0.2fs',tmp_t)); #end;
         parameter = parameter_timing_update(parameter,sprintf('%s: knn_cluster_CTF_k_p_r_kC__1',str_thisfunction),tmp_t);
 
         #%%%%%%%%;
-        if (flag_save_stage>1) and ('fname_pre' in parameter):
+        if (flag_save_stage>1) and ('fname_pre' in parameter) and (not isempty(parameter['fname_pre'])):
             fname_mat = sprintf('%s_stage_1.mat',parameter['fname_pre']);
             disp(sprintf(' %% writing %s',fname_mat));
             matlab_save(
@@ -174,13 +184,18 @@ def tfpmut_wrap_6(
                     "n_index_nM_from_ncluster_":n_index_nM_from_ncluster_,
                 },
             );
-        #end;%if ( isfield(parameter,'fname_pre'));
+        #end;%if ( isfield(parameter,'fname_pre') & ~isempty(parameter.fname_pre));
         #%%%%%%%%;
 
         #%%%%%%%%;
         #% Now determine the principal-modes for each cluster. ;
         #%%%%%%%%;
-        if  isempty(a_k_Y_base_yk_):
+        if (flag_Memp_vs_xavg==0) and  isempty(a_k_Y_base_yk_):
+            if (flag_verbose>0): disp(sprintf(' %% a_k_Y_base_yk_ not found, setting flag_Memp_vs_xavg = 1 in %s',str_thisfunction)); #end;
+            flag_Memp_vs_xavg = 1;
+        #end;%if (flag_Memp_vs_xavg==0) &  isempty(a_k_Y_base_yk_);
+        #%%%%%%%%;
+        if flag_Memp_vs_xavg==1:
             tmp_t=tic();
             X_2d_Memp_d1_kkc___ = torch.zeros(mtr((n_k_p_r,n_k_p_r,n_cluster))).to(dtype=torch.float32);
             X_2d_Memp_d1_weight_rc__ = torch.zeros(mtr((n_k_p_r,n_cluster))).to(dtype=torch.float32);
@@ -210,9 +225,9 @@ def tfpmut_wrap_6(
             tmp_t = toc(tmp_t);
             if (flag_verbose>1): disp(sprintf(' %% principled_marching_empirical_cost_matrix_2: time %0.2fs',tmp_t)); #end;
             parameter = parameter_timing_update(parameter,sprintf('%s: principled_marching_empirical_cost_matrix_2',str_thisfunction),tmp_t);
-        #end;%if  isempty(a_k_Y_base_yk_);
+        #end;%if flag_Memp_vs_xavg==1;
         #%%%%%%%%;
-        if not isempty(a_k_Y_base_yk_):
+        if flag_Memp_vs_xavg==0:
             if isempty(delta_sigma_base): delta_sigma_base = 0.0; #end; %<-- no translation as default. ;
             X_2d_xavg_dx_kkc___ = torch.zeros(mtr((n_k_p_r,n_k_p_r,n_cluster))).to(dtype=torch.float32);
             X_2d_xavg_dx_weight_rc__ = torch.zeros(mtr((n_k_p_r,n_cluster))).to(dtype=torch.float32);
@@ -248,7 +263,7 @@ def tfpmut_wrap_6(
             pm_X_kkc___ = X_2d_xavg_dx_kkc___;
             pm_X_weight_rc__ = X_2d_xavg_dx_weight_rc__;
             del X_2d_xavg_dx_kkc___; del X_2d_xavg_dx_weight_rc__;
-        #end;%if ~isempty(a_k_Y_base_yk_);
+        #end;%if flag_Memp_vs_xavg==0;
         #%%%%%%%%;
         tmp_t = tic();
         n_UX_rank = n_k_p_r-1; #%<-- just to check dimensions. ;
@@ -258,7 +273,10 @@ def tfpmut_wrap_6(
         for ncluster in range(n_cluster):
             tmp_X_kk__ = torch.reshape(pm_X_kkc___[ncluster,:,:],mtr((n_k_p_r,n_k_p_r)));
             tmp_UX__,tmp_SX_,tmp_VX__ = matlab_svds(tmp_X_kk__,n_UX_rank);
-            pm_n_UX_rank = 1+int(torch.max(efind(tmp_SX_/np.maximum(tolerance_machine,torch.max(tmp_SX_).item())> tolerance_pm)).item());
+            #pm_n_UX_rank = 1+int(torch.max(efind(tmp_SX_/np.maximum(tolerance_machine,torch.max(tmp_SX_).item())> tolerance_pm)).item());
+            tmp_index_ = efind(tmp_SX_/np.maximum(tolerance_machine,torch.max(tmp_SX_).item())> tolerance_pm);
+            if numel(tmp_index_)>0: pm_n_UX_rank = 1+int(torch.max(tmp_index_).item()); #end;
+            if numel(tmp_index_)==0: pm_n_UX_rank = n_UX_rank; #end; #<-- intended to replace a statement like: if isempty(pm_n_UX_rank); pm_n_UX_rank = n_UX_rank; end; ;
             tmp_i8_index_rhs_ = matlab_index_2d_0(n_k_p_r,":",n_UX_rank,torch.arange(n_UX_rank));
             pm_UX_knc___[ncluster,:,:] = torch.reshape(tmp_UX__.ravel()[tmp_i8_index_rhs_],mtr((n_k_p_r,n_UX_rank)));
             pm_SX_kc__[ncluster,:] = tmp_SX_[torch.arange(n_UX_rank)].ravel();
@@ -271,7 +289,7 @@ def tfpmut_wrap_6(
         #%%%%%%%%;
 
         #%%%%%%%%;
-        if (flag_save_stage>1) and ('fname_pre' in parameter):
+        if (flag_save_stage>1) and ('fname_pre' in parameter) and (not isempty(parameter['fname_pre'])):
             fname_mat = sprintf('%s_stage_2.mat',parameter['fname_pre']);
             disp(sprintf(' %% writing %s',fname_mat));
             matlab_save(
@@ -283,7 +301,7 @@ def tfpmut_wrap_6(
                     "pm_n_UX_rank_c_":pm_n_UX_rank_c_,
                 },
             );
-        #end;%if ( isfield(parameter,'fname_pre'));
+        #end;%if ( isfield(parameter,'fname_pre') & ~isempty(parameter.fname_pre));
         #%%%%%%%%;
 
         #%%%%%%%%;
@@ -307,7 +325,7 @@ def tfpmut_wrap_6(
         flag_image_delta_upd_M_ = None;
         image_I_value_M_ = None;
         #%%%%%%%%;
-        if (flag_save_stage>1) and ('fname_pre' in parameter):
+        if (flag_save_stage>1) and ('fname_pre' in parameter) and (not isempty(parameter['fname_pre'])):
             fname_mat = sprintf('%s_stage_3.mat',parameter['fname_pre']);
             disp(sprintf(' %% writing %s',fname_mat));
             matlab_save(
@@ -338,7 +356,7 @@ def tfpmut_wrap_6(
                     "image_delta_y_acc_M_":image_delta_y_acc_M_,
                 },
             );
-        #end;%if ( isfield(parameter,'fname_pre'));
+        #end;%if ( isfield(parameter,'fname_pre') & ~isempty(parameter.fname_pre));
         #%%%%%%%%;
         #%%%%;
         tmp_t = tic();
@@ -405,7 +423,7 @@ def tfpmut_wrap_6(
     #%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%;
 
     #%%%%%%%%;
-    if 'fname_pre' in parameter:
+    if ('fname_pre' in parameter) and (not isempty(parameter['fname_pre'])):
         fname_mat = sprintf('%s.mat',parameter['fname_pre']);
         disp(sprintf(' %% writing %s',fname_mat));
         matlab_save(
@@ -425,7 +443,7 @@ def tfpmut_wrap_6(
                 "image_S_index_Mi__":image_S_index_Mi__,
             },
         );
-    #end;%if ( isfield(parameter,'fname_pre'));
+    #end;%if ( isfield(parameter,'fname_pre') & ~isempty(parameter.fname_pre));
     #%%%%%%%%;
 
     if (flag_verbose>0): disp(sprintf(' %% [finished %s]',str_thisfunction)); #end;
